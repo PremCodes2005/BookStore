@@ -2,21 +2,18 @@ package com.example.bookstore_api.auth;
 
 import com.example.bookstore_api.user.UserEntity;
 import com.example.bookstore_api.user.UserRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -26,17 +23,20 @@ public class AuthController {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
-    private final SecurityContextRepository securityContextRepository =
-        new HttpSessionSecurityContextRepository();
+    private final JwtService jwtService;
+
+    public record AuthResponse(String token, String username, List<String> roles) {}
 
     public AuthController(
         UserRepository userRepository,
         PasswordEncoder passwordEncoder,
-        AuthenticationManager authenticationManager
+        AuthenticationManager authenticationManager,
+        JwtService jwtService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
+        this.jwtService = jwtService;
     }
 
     @PostMapping("/register")
@@ -56,27 +56,20 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(Map.of("id", saved.getId(), "username", saved.getUsername(), "role", saved.getRole()));
     }
-
+    
     @PostMapping("/login")
-    public ResponseEntity<?> login(
-        @Valid @RequestBody LoginRequest request,
-        HttpServletRequest httpRequest,
-        HttpServletResponse httpResponse
-    ) {
-        Authentication authRequest = UsernamePasswordAuthenticationToken.unauthenticated(
-            request.username(),
-            request.password()
-        );
-        Authentication authResult = authenticationManager.authenticate(authRequest);
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        System.out.println("Login attempt -> username=[" + request.username() + "], password=[" + request.password() + "]");
+    Authentication authentication = authenticationManager.authenticate(
+            new UsernamePasswordAuthenticationToken(request.username(), request.password())
+    );
 
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authResult);
-        SecurityContextHolder.setContext(context);
-        securityContextRepository.saveContext(context, httpRequest, httpResponse);
+    UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+    String token = jwtService.generateToken(userDetails);
+    List<String> roles = userDetails.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority)
+            .toList();
 
-        return ResponseEntity.ok(Map.of(
-            "message", "Logged in",
-            "username", authResult.getName()
-        ));
-    }
+    return ResponseEntity.ok(new AuthResponse(token, userDetails.getUsername(), roles));
+}
 }

@@ -27,15 +27,30 @@ public class BookEntity {
 
     private Integer publishedYear;
 
+    private String edition;
+
+    @Column(unique = true)
+    private String isbn;
+
     protected BookEntity() {
     }
 
-    public BookEntity(String title, AuthorEntity author, BigDecimal price, int quantity, Integer publishedYear) {
+    public BookEntity(
+        String title,
+        AuthorEntity author,
+        BigDecimal price,
+        int quantity,
+        Integer publishedYear,
+        String edition,
+        String isbn
+    ) {
         this.title = title;
         this.author = author;
         this.price = price;
         this.quantity = quantity;
         this.publishedYear = publishedYear;
+        this.edition = edition;
+        this.isbn = isbn;
     }
     
 
@@ -63,6 +78,14 @@ public class BookEntity {
         return publishedYear;
     }
 
+    public String getEdition() {
+        return edition;
+    }
+
+    public String getIsbn() {
+        return isbn;
+    }
+
     public void setTitle(String title) {
         this.title = title;
     }
@@ -81,5 +104,13 @@ public class BookEntity {
 
     public void setPublishedYear(Integer publishedYear) {
         this.publishedYear = publishedYear;
+    }
+
+    public void setEdition(String edition) {
+        this.edition = edition;
+    }
+
+    public void setIsbn(String isbn) {
+        this.isbn = isbn;
     }
 }   

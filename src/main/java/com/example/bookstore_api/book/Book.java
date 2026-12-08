@@ -8,5 +8,7 @@ public record Book(
     String author,
     BigDecimal price,
     int quantity,
-    Integer publishedYear
+    Integer publishedYear,
+    String edition,
+    String isbn
 ) {}
