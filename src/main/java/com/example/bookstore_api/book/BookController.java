@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -26,7 +27,14 @@ public class BookController {
         @Positive(message = "Quantity must be greater than 0") Integer quantity,
         @Positive(message = "Published year must be greater than 0") Integer publishedYear,
         String edition,
-        String isbn
+        String isbn,
+        BookCondition condition,
+        BigDecimal usedDiscountPercent,
+        Boolean isClearance,
+        BigDecimal clearanceDiscountPercent,
+        BigDecimal gstPercentage,
+        BigDecimal rentPricePerDay,
+        Boolean isAvailableForRent
     ) {}
 
     public BookController(BookService bookService) {
@@ -65,9 +73,27 @@ public class BookController {
             request.quantity(),
             request.publishedYear(),
             request.edition(),
-            request.isbn()
+            request.isbn(),
+            request.condition(),
+            request.usedDiscountPercent(),
+            request.isClearance(),
+            request.clearanceDiscountPercent(),
+            request.gstPercentage(),
+            request.rentPricePerDay(),
+            request.isAvailableForRent()
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PostMapping("/clearance/evaluate")
+    public ResponseEntity<Map<String, Object>> evaluateClearance(
+        @RequestParam(required = false) BigDecimal discountPercent
+    ) {
+        List<Book> flagged = bookService.evaluateClearance(discountPercent);
+        return ResponseEntity.ok(Map.of(
+            "flaggedCount", flagged.size(),
+            "books", flagged
+        ));
     }
 
     @DeleteMapping("/{id}")

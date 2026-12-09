@@ -3,13 +3,19 @@ package com.example.bookstore_api;
 import com.example.bookstore_api.author.AuthorEntity;
 import com.example.bookstore_api.author.AuthorRepository;
 import com.example.bookstore_api.book.Book;
+import com.example.bookstore_api.book.BookCondition;
 import com.example.bookstore_api.book.BookRepository;
 import com.example.bookstore_api.book.BookService;
+import com.example.bookstore_api.cart.CartService;
+import com.example.bookstore_api.order.OrderService;
 import com.example.bookstore_api.rental.RentalRepository;
 import com.example.bookstore_api.rental.RentalResponse;
 import com.example.bookstore_api.rental.RentalService;
+import com.example.bookstore_api.report.ReportService;
 import com.example.bookstore_api.sales.SalesDashboardResponse;
 import com.example.bookstore_api.sales.SalesDashboardService;
+import com.example.bookstore_api.sell.SellRequestService;
+import com.example.bookstore_api.sell.SellRequestStatus;
 import com.example.bookstore_api.user.BookstoreUserDetailsService;
 import com.example.bookstore_api.user.Permission;
 import com.example.bookstore_api.user.UserEntity;
@@ -60,6 +66,18 @@ class BookstoreApiApplicationTests {
 
 	@Autowired
 	private SalesDashboardService salesDashboardService;
+
+	@Autowired
+	private CartService cartService;
+
+	@Autowired
+	private OrderService orderService;
+
+	@Autowired
+	private SellRequestService sellRequestService;
+
+	@Autowired
+	private ReportService reportService;
 
 	@Test
 	void contextLoads() {
@@ -137,7 +155,7 @@ class BookstoreApiApplicationTests {
 		);
 
 		RentalResponse rental1 = rentalService.rentBook(u1, book.id(), 5);
-		assertEquals(0, new BigDecimal("100.00").compareTo(rental1.totalFee()));
+		assertEquals(0, new BigDecimal("105.00").compareTo(rental1.totalFee()));
 		assertEquals(u1, rental1.borrowedBy());
 		assertEquals("ACTIVE", rental1.status());
 
@@ -210,13 +228,73 @@ class BookstoreApiApplicationTests {
 		Book book = bookService.create("Sales Book " + suffix, "Sales Author " + suffix, new BigDecimal("400.00"), 3, 2024, "1st", "ISBN-S-" + suffix);
 
 		SalesDashboardResponse before = salesDashboardService.getDashboard();
-		rentalService.rentBook(u1, book.id(), 4); // 4 * 20.00 = 80.00
+		rentalService.rentBook(u1, book.id(), 4); // 4 * 20.00 = 80.00 + 5% GST = 84.00
 		SalesDashboardResponse after = salesDashboardService.getDashboard();
 
-		assertEquals(0, before.totalRevenue().add(new BigDecimal("80.00")).compareTo(after.totalRevenue()));
+		assertEquals(0, before.totalRentalRevenue().add(new BigDecimal("84.00")).compareTo(after.totalRentalRevenue()));
 		assertEquals(before.totalBooksRented() + 1, after.totalBooksRented());
 		assertEquals(before.activeRentals() + 1, after.activeRentals());
 		assertNotNull(after.topSellingBooks());
+	}
+
+	@Test
+	@Transactional
+	void cartCheckoutWithUsedDiscountGstAndJasperPdfInvoice() {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String u1 = "buyer_" + suffix;
+		userRepository.save(new UserEntity(u1, passwordEncoder.encode("pass"), "USER"));
+
+		Book usedBook = bookService.create(
+			"Used Book " + suffix,
+			"Author " + suffix,
+			new BigDecimal("1000.00"),
+			5,
+			2023,
+			"1st Edition",
+			"ISBN-U-" + suffix,
+			BookCondition.USED,
+			new BigDecimal("20.00"), // 1000 - 20% = 800
+			false,
+			BigDecimal.ZERO,
+			new BigDecimal("5.00"), // 5% GST = 40 -> 840
+			new BigDecimal("20.00"),
+			true
+		);
+		assertEquals(0, new BigDecimal("800.00").compareTo(usedBook.effectivePrice()));
+
+		cartService.addItem(u1, usedBook.id(), 2);
+		OrderService.OrderResponse order = orderService.checkout(u1);
+		assertEquals(0, new BigDecimal("1600.00").compareTo(order.baseAmount()));
+		assertEquals(0, new BigDecimal("80.00").compareTo(order.gstAmount()));
+		assertEquals(0, new BigDecimal("40.00").compareTo(order.cgstAmount()));
+		assertEquals(0, new BigDecimal("40.00").compareTo(order.sgstAmount()));
+		assertEquals(0, new BigDecimal("1680.00").compareTo(order.totalAmount()));
+		assertEquals(3, bookService.findById(usedBook.id()).orElseThrow().quantity());
+
+		byte[] invoicePdf = reportService.exportOrderInvoicePdf(order.id(), u1, false);
+		assertTrue(invoicePdf.length > 100);
+		assertEquals("%PDF-", new String(invoicePdf, 0, 5));
+
+		byte[] summaryPdf = reportService.exportSalesSummaryPdf();
+		assertTrue(summaryPdf.length > 100);
+		assertEquals("%PDF-", new String(summaryPdf, 0, 5));
+	}
+
+	@Test
+	@Transactional
+	void sellRequestApproveAddsUsedBookToInventory() {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String seller = "seller_" + suffix;
+		userRepository.save(new UserEntity(seller, passwordEncoder.encode("pass"), "USER"));
+
+		SellRequestService.SellRequestResponse submitted = sellRequestService.submit(
+			seller, "Sold Book " + suffix, "Seller Author", "ISBN-SELL-" + suffix, BookCondition.USED, new BigDecimal("400.00")
+		);
+		assertEquals(SellRequestStatus.PENDING, submitted.status());
+
+		SellRequestService.SellRequestResponse approved = sellRequestService.approve(submitted.id());
+		assertEquals(SellRequestStatus.APPROVED, approved.status());
+		assertTrue(bookRepository.findByIsbnIgnoreCase("ISBN-SELL-" + suffix).isPresent());
 	}
 
 	@Test

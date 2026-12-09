@@ -16,6 +16,9 @@ public interface RentalRepository extends JpaRepository<RentalEntity, Long> {
     @Query("SELECT COALESCE(SUM(r.totalFee), 0) FROM RentalEntity r")
     BigDecimal sumTotalRevenue();
 
+    @Query("SELECT COALESCE(SUM(r.gstAmount), 0) FROM RentalEntity r")
+    BigDecimal sumTotalRentalGst();
+
     long countByStatusIgnoreCase(String status);
 
     @Query("""

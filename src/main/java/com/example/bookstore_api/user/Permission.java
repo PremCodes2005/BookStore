@@ -4,5 +4,7 @@ public enum Permission {
     BOOK_CREATE,
     BOOK_UPDATE,
     BOOK_DELETE,
-    SALES_DASHBOARD_READ
+    SELL_APPROVE,
+    SALES_DASHBOARD_READ,
+    REPORT_EXPORT
 }

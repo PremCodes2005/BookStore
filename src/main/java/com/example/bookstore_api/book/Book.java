@@ -7,8 +7,16 @@ public record Book(
     String title,
     String author,
     BigDecimal price,
+    BigDecimal effectivePrice,
     int quantity,
     Integer publishedYear,
     String edition,
-    String isbn
+    String isbn,
+    BookCondition condition,
+    BigDecimal usedDiscountPercent,
+    Boolean isClearance,
+    BigDecimal clearanceDiscountPercent,
+    BigDecimal gstPercentage,
+    BigDecimal rentPricePerDay,
+    Boolean isAvailableForRent
 ) {}

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="sales_gst_summary" language="java" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+    <parameter name="generatedAt" class="java.lang.String"/>
+    <parameter name="totalBuyRevenue" class="java.math.BigDecimal"/>
+    <parameter name="totalRentalRevenue" class="java.math.BigDecimal"/>
+    <parameter name="totalRevenue" class="java.math.BigDecimal"/>
+    <parameter name="totalGstCollected" class="java.math.BigDecimal"/>
+    <parameter name="clearanceSalesRevenue" class="java.math.BigDecimal"/>
+    <parameter name="usedBookSalesRevenue" class="java.math.BigDecimal"/>
+    <parameter name="activeRentals" class="java.lang.Long"/>
+
+    <field name="category" class="java.lang.String"/>
+    <field name="title" class="java.lang.String"/>
+    <field name="author" class="java.lang.String"/>
+    <field name="count" class="java.lang.Long"/>
+    <field name="revenue" class="java.math.BigDecimal"/>
+
+    <title height="150">
+        <element kind="staticText" x="0" y="0" width="555" height="26" fontSize="18.0" bold="true">
+            <text><![CDATA[BOOKSTORE SALES & GST SUMMARY REPORT]]></text>
+        </element>
+        <element kind="textField" x="0" y="30" width="555" height="16">
+            <expression><![CDATA["Generated At: " + $P{generatedAt}]]></expression>
+        </element>
+        <element kind="textField" x="0" y="52" width="270" height="16">
+            <expression><![CDATA["Total Buy Revenue: " + $P{totalBuyRevenue}]]></expression>
+        </element>
+        <element kind="textField" x="280" y="52" width="275" height="16">
+            <expression><![CDATA["Total Rental Revenue: " + $P{totalRentalRevenue}]]></expression>
+        </element>
+        <element kind="textField" x="0" y="72" width="270" height="16" bold="true">
+            <expression><![CDATA["Total Revenue: " + $P{totalRevenue}]]></expression>
+        </element>
+        <element kind="textField" x="280" y="72" width="275" height="16" bold="true">
+            <expression><![CDATA["Total GST Collected: " + $P{totalGstCollected}]]></expression>
+        </element>
+        <element kind="textField" x="0" y="94" width="270" height="16">
+            <expression><![CDATA["Clearance Sales: " + $P{clearanceSalesRevenue}]]></expression>
+        </element>
+        <element kind="textField" x="280" y="94" width="275" height="16">
+            <expression><![CDATA["Used Book Sales: " + $P{usedBookSalesRevenue}]]></expression>
+        </element>
+        <element kind="textField" x="0" y="114" width="270" height="16">
+            <expression><![CDATA["Active Rentals: " + $P{activeRentals}]]></expression>
+        </element>
+    </title>
+
+    <columnHeader height="24">
+        <element kind="staticText" x="0" y="0" width="90" height="20" bold="true"><text><![CDATA[Category]]></text></element>
+        <element kind="staticText" x="90" y="0" width="200" height="20" bold="true"><text><![CDATA[Book Title]]></text></element>
+        <element kind="staticText" x="290" y="0" width="130" height="20" bold="true"><text><![CDATA[Author]]></text></element>
+        <element kind="staticText" x="420" y="0" width="55" height="20" bold="true"><text><![CDATA[Count]]></text></element>
+        <element kind="staticText" x="475" y="0" width="80" height="20" bold="true"><text><![CDATA[Revenue]]></text></element>
+    </columnHeader>
+
+    <detail>
+        <band height="20">
+            <element kind="textField" x="0" y="0" width="90" height="18"><expression><![CDATA[$F{category}]]></expression></element>
+            <element kind="textField" x="90" y="0" width="200" height="18"><expression><![CDATA[$F{title}]]></expression></element>
+            <element kind="textField" x="290" y="0" width="130" height="18"><expression><![CDATA[$F{author}]]></expression></element>
+            <element kind="textField" x="420" y="0" width="55" height="18"><expression><![CDATA[$F{count}]]></expression></element>
+            <element kind="textField" x="475" y="0" width="80" height="18"><expression><![CDATA[$F{revenue}]]></expression></element>
+        </band>
+    </detail>
+</jasperReport>

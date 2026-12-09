@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport name="gst_invoice" language="java" pageWidth="595" pageHeight="842" columnWidth="555" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20">
+    <parameter name="orderId" class="java.lang.Long"/>
+    <parameter name="customerName" class="java.lang.String"/>
+    <parameter name="orderDate" class="java.lang.String"/>
+    <parameter name="baseAmount" class="java.math.BigDecimal"/>
+    <parameter name="cgstAmount" class="java.math.BigDecimal"/>
+    <parameter name="sgstAmount" class="java.math.BigDecimal"/>
+    <parameter name="gstAmount" class="java.math.BigDecimal"/>
+    <parameter name="totalAmount" class="java.math.BigDecimal"/>
+
+    <field name="title" class="java.lang.String"/>
+    <field name="isbn" class="java.lang.String"/>
+    <field name="quantity" class="java.lang.Integer"/>
+    <field name="unitMrp" class="java.math.BigDecimal"/>
+    <field name="discountApplied" class="java.math.BigDecimal"/>
+    <field name="unitEffectivePrice" class="java.math.BigDecimal"/>
+    <field name="gstPercentage" class="java.math.BigDecimal"/>
+    <field name="lineGstAmount" class="java.math.BigDecimal"/>
+    <field name="lineTotalAmount" class="java.math.BigDecimal"/>
+
+    <title height="80">
+        <element kind="staticText" x="0" y="0" width="555" height="28" fontSize="18.0" bold="true">
+            <text><![CDATA[BOOKSTORE GST TAX INVOICE]]></text>
+        </element>
+        <element kind="textField" x="0" y="34" width="270" height="18" fontSize="11.0">
+            <expression><![CDATA["Invoice / Order #: " + $P{orderId}]]></expression>
+        </element>
+        <element kind="textField" x="280" y="34" width="275" height="18" fontSize="11.0">
+            <expression><![CDATA["Date: " + $P{orderDate}]]></expression>
+        </element>
+        <element kind="textField" x="0" y="54" width="555" height="18" fontSize="11.0">
+            <expression><![CDATA["Customer: " + $P{customerName}]]></expression>
+        </element>
+    </title>
+
+    <columnHeader height="24">
+        <element kind="staticText" x="0" y="0" width="150" height="20" bold="true"><text><![CDATA[Book]]></text></element>
+        <element kind="staticText" x="150" y="0" width="90" height="20" bold="true"><text><![CDATA[HSN/ISBN]]></text></element>
+        <element kind="staticText" x="240" y="0" width="35" height="20" bold="true"><text><![CDATA[Qty]]></text></element>
+        <element kind="staticText" x="275" y="0" width="60" height="20" bold="true"><text><![CDATA[Base]]></text></element>
+        <element kind="staticText" x="335" y="0" width="60" height="20" bold="true"><text><![CDATA[Disc.]]></text></element>
+        <element kind="staticText" x="395" y="0" width="50" height="20" bold="true"><text><![CDATA[GST%]]></text></element>
+        <element kind="staticText" x="445" y="0" width="50" height="20" bold="true"><text><![CDATA[GST]]></text></element>
+        <element kind="staticText" x="495" y="0" width="60" height="20" bold="true"><text><![CDATA[Total]]></text></element>
+    </columnHeader>
+
+    <detail>
+        <band height="22">
+            <element kind="textField" x="0" y="0" width="150" height="20"><expression><![CDATA[$F{title}]]></expression></element>
+            <element kind="textField" x="150" y="0" width="90" height="20"><expression><![CDATA[$F{isbn} != null ? $F{isbn} : "-"]]></expression></element>
+            <element kind="textField" x="240" y="0" width="35" height="20"><expression><![CDATA[$F{quantity}]]></expression></element>
+            <element kind="textField" x="275" y="0" width="60" height="20"><expression><![CDATA[$F{unitEffectivePrice}]]></expression></element>
+            <element kind="textField" x="335" y="0" width="60" height="20"><expression><![CDATA[$F{discountApplied}]]></expression></element>
+            <element kind="textField" x="395" y="0" width="50" height="20"><expression><![CDATA[$F{gstPercentage} + "%"]]></expression></element>
+            <element kind="textField" x="445" y="0" width="50" height="20"><expression><![CDATA[$F{lineGstAmount}]]></expression></element>
+            <element kind="textField" x="495" y="0" width="60" height="20"><expression><![CDATA[$F{lineTotalAmount}]]></expression></element>
+        </band>
+    </detail>
+
+    <summary height="100">
+        <element kind="textField" x="320" y="10" width="235" height="18"><expression><![CDATA["Base Amount: " + $P{baseAmount}]]></expression></element>
+        <element kind="textField" x="320" y="30" width="235" height="18"><expression><![CDATA["CGST: " + $P{cgstAmount} + "  |  SGST: " + $P{sgstAmount}]]></expression></element>
+        <element kind="textField" x="320" y="50" width="235" height="18"><expression><![CDATA["Total GST: " + $P{gstAmount}]]></expression></element>
+        <element kind="textField" x="320" y="72" width="235" height="22" fontSize="13.0" bold="true"><expression><![CDATA["Grand Total: " + $P{totalAmount}]]></expression></element>
+    </summary>
+</jasperReport>

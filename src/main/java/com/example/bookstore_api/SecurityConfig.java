@@ -46,10 +46,14 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/books/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/authors/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/books/clearance/evaluate").hasAuthority("BOOK_UPDATE")
                 .requestMatchers(HttpMethod.POST, "/api/books/**").hasAuthority("BOOK_CREATE")
                 .requestMatchers(HttpMethod.PUT, "/api/books/**").hasAuthority("BOOK_UPDATE")
                 .requestMatchers(HttpMethod.DELETE, "/api/books/**").hasAuthority("BOOK_DELETE")
+                .requestMatchers(HttpMethod.POST, "/api/sell-requests/*/approve").hasAuthority("SELL_APPROVE")
+                .requestMatchers(HttpMethod.POST, "/api/sell-requests/*/reject").hasAuthority("SELL_APPROVE")
                 .requestMatchers(HttpMethod.GET, "/api/sales/dashboard").hasAuthority("SALES_DASHBOARD_READ")
+                .requestMatchers(HttpMethod.GET, "/api/reports/**").hasAuthority("REPORT_EXPORT")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
@@ -78,7 +82,7 @@ public class SecurityConfig {
                 );
                 admin.setPermissions(EnumSet.allOf(Permission.class));
                 userRepository.save(admin);
-            } else if (admin.getPermissions().isEmpty()) {
+            } else if (admin.getPermissions().size() < Permission.values().length) {
                 admin.setPermissions(EnumSet.allOf(Permission.class));
                 userRepository.save(admin);
             }

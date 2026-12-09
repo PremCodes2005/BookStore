@@ -32,4 +32,6 @@ public interface BookRepository extends JpaRepository<BookEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM BookEntity b WHERE b.id = :id")
     Optional<BookEntity> findByIdForUpdate(@Param("id") Long id);
+
+    long countByIsClearanceTrue();
 }

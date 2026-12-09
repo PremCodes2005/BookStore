@@ -14,6 +14,8 @@ public record RentalResponse(
     String borrowedBy,
     int days,
     BigDecimal dailyRate,
+    BigDecimal gstAmount,
+    BigDecimal lateFee,
     BigDecimal totalFee,
     LocalDateTime rentedAt,
     LocalDateTime dueDate,

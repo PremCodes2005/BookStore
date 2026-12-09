@@ -1,6 +1,7 @@
 package com.example.bookstore_api.rental;
 
 import com.example.bookstore_api.book.BookEntity;
+import com.example.bookstore_api.book.BookPricingService;
 import com.example.bookstore_api.book.BookRepository;
 import com.example.bookstore_api.user.UserEntity;
 import com.example.bookstore_api.user.UserRepository;
@@ -13,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
@@ -21,18 +23,24 @@ public class RentalService {
     private final RentalRepository rentalRepository;
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
+    private final BookPricingService pricingService;
     private final BigDecimal dailyRate;
+    private final BigDecimal lateFeePerDay;
 
     public RentalService(
         RentalRepository rentalRepository,
         BookRepository bookRepository,
         UserRepository userRepository,
-        @Value("${rental.daily-rate:20.00}") BigDecimal dailyRate
+        BookPricingService pricingService,
+        @Value("${rental.daily-rate:20.00}") BigDecimal dailyRate,
+        @Value("${rental.late-fee-per-day:50.00}") BigDecimal lateFeePerDay
     ) {
         this.rentalRepository = rentalRepository;
         this.bookRepository = bookRepository;
         this.userRepository = userRepository;
+        this.pricingService = pricingService;
         this.dailyRate = dailyRate;
+        this.lateFeePerDay = lateFeePerDay;
     }
 
     @Transactional
@@ -45,6 +53,9 @@ public class RentalService {
         BookEntity book = bookRepository.findByIdForUpdate(bookId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Book not found with id: " + bookId));
 
+        if (!book.getIsAvailableForRent()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Book is not available for rent");
+        }
         if (book.getQuantity() <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Book is out of stock");
         }
@@ -53,17 +64,22 @@ public class RentalService {
         bookRepository.save(book);
 
         LocalDateTime now = LocalDateTime.now();
-        BigDecimal totalFee = dailyRate.multiply(BigDecimal.valueOf(days));
+        BigDecimal effectiveRate = book.getRentPricePerDay() != null ? book.getRentPricePerDay() : dailyRate;
+        BigDecimal baseFee = effectiveRate.multiply(BigDecimal.valueOf(days));
+        BigDecimal gstAmount = pricingService.computeGstAmount(baseFee, book.getGstPercentage());
+        BigDecimal totalFee = baseFee.add(gstAmount);
         RentalEntity rental = new RentalEntity(
             book,
             user,
             days,
-            dailyRate,
+            effectiveRate,
             totalFee,
             now,
             now.plusDays(days),
             "ACTIVE"
         );
+        rental.setGstAmount(gstAmount);
+        rental.setLateFee(BigDecimal.ZERO);
         return toResponse(rentalRepository.save(rental));
     }
 
@@ -84,8 +100,17 @@ public class RentalService {
         book.setQuantity(book.getQuantity() + 1);
         bookRepository.save(book);
 
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal lateFee = BigDecimal.ZERO;
+        if (now.isAfter(rental.getDueDate())) {
+            long lateDays = Math.max(1, ChronoUnit.DAYS.between(rental.getDueDate(), now));
+            lateFee = lateFeePerDay.multiply(BigDecimal.valueOf(lateDays));
+        }
+
+        rental.setLateFee(lateFee);
+        rental.setTotalFee(rental.getTotalFee().add(lateFee));
         rental.setStatus("RETURNED");
-        rental.setReturnedAt(LocalDateTime.now());
+        rental.setReturnedAt(now);
         return toResponse(rentalRepository.save(rental));
     }
 
@@ -136,6 +161,8 @@ public class RentalService {
             rental.getUser().getUsername(),
             rental.getDays(),
             rental.getDailyRate(),
+            rental.getGstAmount(),
+            rental.getLateFee(),
             rental.getTotalFee(),
             rental.getRentedAt(),
             rental.getDueDate(),

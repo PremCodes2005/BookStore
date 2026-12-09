@@ -32,6 +32,12 @@ public class RentalEntity {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal totalFee;
 
+    @Column(precision = 10, scale = 2)
+    private BigDecimal gstAmount = BigDecimal.ZERO;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal lateFee = BigDecimal.ZERO;
+
     @Column(nullable = false)
     private LocalDateTime rentedAt;
 
@@ -90,6 +96,14 @@ public class RentalEntity {
         return totalFee;
     }
 
+    public BigDecimal getGstAmount() {
+        return gstAmount != null ? gstAmount : BigDecimal.ZERO;
+    }
+
+    public BigDecimal getLateFee() {
+        return lateFee != null ? lateFee : BigDecimal.ZERO;
+    }
+
     public LocalDateTime getRentedAt() {
         return rentedAt;
     }
@@ -112,5 +126,17 @@ public class RentalEntity {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public void setGstAmount(BigDecimal gstAmount) {
+        this.gstAmount = gstAmount;
+    }
+
+    public void setLateFee(BigDecimal lateFee) {
+        this.lateFee = lateFee;
+    }
+
+    public void setTotalFee(BigDecimal totalFee) {
+        this.totalFee = totalFee;
     }
 }

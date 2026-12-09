@@ -19,10 +19,16 @@ public class BookService {
 
     private final BookRepository bookRepository;
     private final AuthorRepository authorRepository;
+    private final BookPricingService pricingService;
 
-    public BookService(BookRepository bookRepository, AuthorRepository authorRepository) {
+    public BookService(
+        BookRepository bookRepository,
+        AuthorRepository authorRepository,
+        BookPricingService pricingService
+    ) {
         this.bookRepository = bookRepository;
         this.authorRepository = authorRepository;
+        this.pricingService = pricingService;
     }
 
     @PostConstruct
@@ -78,6 +84,26 @@ public class BookService {
         String edition,
         String isbn
     ) {
+        return create(title, author, price, quantity, publishedYear, edition, isbn, null, null, null, null, null, null, null);
+    }
+
+    @Transactional
+    public Book create(
+        String title,
+        String author,
+        BigDecimal price,
+        Integer quantity,
+        Integer publishedYear,
+        String edition,
+        String isbn,
+        BookCondition condition,
+        BigDecimal usedDiscountPercent,
+        Boolean isClearance,
+        BigDecimal clearanceDiscountPercent,
+        BigDecimal gstPercentage,
+        BigDecimal rentPricePerDay,
+        Boolean isAvailableForRent
+    ) {
         int qtyToAdd = (quantity != null) ? quantity : 1;
         String normalizedEdition = normalizeBlank(edition);
         String normalizedIsbn = normalizeBlank(isbn);
@@ -116,10 +142,34 @@ public class BookService {
         }
 
         AuthorEntity authorEntity = resolveAuthor(author);
-        BookEntity saved = bookRepository.save(new BookEntity(
+        BookEntity newBook = new BookEntity(
             title, authorEntity, price, qtyToAdd, publishedYear, normalizedEdition, normalizedIsbn
-        ));
+        );
+        if (condition != null) newBook.setCondition(condition);
+        if (usedDiscountPercent != null) newBook.setUsedDiscountPercent(usedDiscountPercent);
+        if (isClearance != null) newBook.setIsClearance(isClearance);
+        if (clearanceDiscountPercent != null) newBook.setClearanceDiscountPercent(clearanceDiscountPercent);
+        if (gstPercentage != null) newBook.setGstPercentage(gstPercentage);
+        if (rentPricePerDay != null) newBook.setRentPricePerDay(rentPricePerDay);
+        if (isAvailableForRent != null) newBook.setIsAvailableForRent(isAvailableForRent);
+        BookEntity saved = bookRepository.save(newBook);
         return toResponse(saved);
+    }
+
+    @Transactional
+    public List<Book> evaluateClearance(BigDecimal discountPercent) {
+        BigDecimal pct = (discountPercent != null && discountPercent.compareTo(BigDecimal.ZERO) > 0)
+            ? discountPercent
+            : new BigDecimal("25.00");
+        List<BookEntity> updated = new java.util.ArrayList<>();
+        for (BookEntity book : bookRepository.findAll()) {
+            if (!book.getIsClearance() && pricingService.isEligibleForClearance(book)) {
+                book.setIsClearance(true);
+                book.setClearanceDiscountPercent(pct);
+                updated.add(bookRepository.save(book));
+            }
+        }
+        return updated.stream().map(this::toResponse).toList();
     }
 
     @Transactional
@@ -163,16 +213,24 @@ public class BookService {
             .orElseGet(() -> authorRepository.save(new AuthorEntity(authorName)));
     }
 
-    private Book toResponse(BookEntity entity) {
+    public Book toResponse(BookEntity entity) {
         return new Book(
             entity.getId(),
             entity.getTitle(),
             entity.getAuthor().getName(),
             entity.getPrice(),
+            pricingService.computeEffectivePrice(entity),
             entity.getQuantity(),
             entity.getPublishedYear(),
             entity.getEdition(),
-            entity.getIsbn()
+            entity.getIsbn(),
+            entity.getCondition(),
+            entity.getUsedDiscountPercent(),
+            entity.getIsClearance(),
+            pricingService.resolveClearanceDiscountPercent(entity),
+            entity.getGstPercentage(),
+            entity.getRentPricePerDay(),
+            entity.getIsAvailableForRent()
         );
     }
 }
