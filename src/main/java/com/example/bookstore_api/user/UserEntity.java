@@ -2,6 +2,9 @@ package com.example.bookstore_api.user;
 
 import jakarta.persistence.*;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Entity
 @Table(name = "users")
 public class UserEntity {
@@ -18,6 +21,12 @@ public class UserEntity {
 
     @Column(nullable = false)
     private String role; // e.g., "USER" or "ADMIN"
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_permissions", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "permission", nullable = false)
+    private Set<Permission> permissions = new HashSet<>();
 
     protected UserEntity() {
     }
@@ -42,5 +51,17 @@ public class UserEntity {
 
     public String getRole() {
         return role;
+    }
+
+    public Set<Permission> getPermissions() {
+        return permissions;
+    }
+
+    public void setPermissions(Set<Permission> permissions) {
+        this.permissions = permissions != null ? new HashSet<>(permissions) : new HashSet<>();
+    }
+
+    public void addPermission(Permission permission) {
+        this.permissions.add(permission);
     }
 }

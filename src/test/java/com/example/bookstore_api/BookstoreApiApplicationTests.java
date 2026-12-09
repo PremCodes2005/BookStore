@@ -8,11 +8,16 @@ import com.example.bookstore_api.book.BookService;
 import com.example.bookstore_api.rental.RentalRepository;
 import com.example.bookstore_api.rental.RentalResponse;
 import com.example.bookstore_api.rental.RentalService;
+import com.example.bookstore_api.sales.SalesDashboardResponse;
+import com.example.bookstore_api.sales.SalesDashboardService;
+import com.example.bookstore_api.user.BookstoreUserDetailsService;
+import com.example.bookstore_api.user.Permission;
 import com.example.bookstore_api.user.UserEntity;
 import com.example.bookstore_api.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,6 +54,12 @@ class BookstoreApiApplicationTests {
 
 	@Autowired
 	private PasswordEncoder passwordEncoder;
+
+	@Autowired
+	private BookstoreUserDetailsService userDetailsService;
+
+	@Autowired
+	private SalesDashboardService salesDashboardService;
 
 	@Test
 	void contextLoads() {
@@ -166,6 +177,46 @@ class BookstoreApiApplicationTests {
 		assertEquals(1, u1Rentals.size());
 		assertEquals(b1.id(), u1Rentals.get(0).bookId());
 		assertEquals(u1, u1Rentals.get(0).borrowedBy());
+	}
+
+	@Test
+	@Transactional
+	void permissionsModelMapsAdminAllPermissionsAndUserGranularPermissions() {
+		UserDetails adminDetails = userDetailsService.loadUserByUsername("admin");
+		assertTrue(adminDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
+		assertTrue(adminDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("BOOK_CREATE")));
+		assertTrue(adminDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("BOOK_UPDATE")));
+		assertTrue(adminDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("BOOK_DELETE")));
+		assertTrue(adminDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("SALES_DASHBOARD_READ")));
+
+		String username = "creator_" + UUID.randomUUID().toString().substring(0, 8);
+		UserEntity creator = new UserEntity(username, passwordEncoder.encode("pass"), "USER");
+		creator.addPermission(Permission.BOOK_CREATE);
+		userRepository.save(creator);
+
+		UserDetails creatorDetails = userDetailsService.loadUserByUsername(username);
+		assertTrue(creatorDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_USER")));
+		assertTrue(creatorDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("BOOK_CREATE")));
+		assertFalse(creatorDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("SALES_DASHBOARD_READ")));
+		assertFalse(creatorDetails.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("BOOK_DELETE")));
+	}
+
+	@Test
+	@Transactional
+	void salesDashboardAggregatesRevenueAndTopBooks() {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		String u1 = "sales_u_" + suffix;
+		userRepository.save(new UserEntity(u1, passwordEncoder.encode("pass"), "USER"));
+		Book book = bookService.create("Sales Book " + suffix, "Sales Author " + suffix, new BigDecimal("400.00"), 3, 2024, "1st", "ISBN-S-" + suffix);
+
+		SalesDashboardResponse before = salesDashboardService.getDashboard();
+		rentalService.rentBook(u1, book.id(), 4); // 4 * 20.00 = 80.00
+		SalesDashboardResponse after = salesDashboardService.getDashboard();
+
+		assertEquals(0, before.totalRevenue().add(new BigDecimal("80.00")).compareTo(after.totalRevenue()));
+		assertEquals(before.totalBooksRented() + 1, after.totalBooksRented());
+		assertEquals(before.activeRentals() + 1, after.activeRentals());
+		assertNotNull(after.topSellingBooks());
 	}
 
 	@Test

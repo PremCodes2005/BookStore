@@ -1,8 +1,10 @@
 package com.example.bookstore_api;
 
 import com.example.bookstore_api.auth.JwtAuthenticationFilter;
+import com.example.bookstore_api.user.Permission;
 import com.example.bookstore_api.user.UserEntity;
 import com.example.bookstore_api.user.UserRepository;
+import java.util.EnumSet;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,9 +46,10 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/books/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/authors/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/books/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/books/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.DELETE, "/api/books/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/books/**").hasAuthority("BOOK_CREATE")
+                .requestMatchers(HttpMethod.PUT, "/api/books/**").hasAuthority("BOOK_UPDATE")
+                .requestMatchers(HttpMethod.DELETE, "/api/books/**").hasAuthority("BOOK_DELETE")
+                .requestMatchers(HttpMethod.GET, "/api/sales/dashboard").hasAuthority("SALES_DASHBOARD_READ")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
@@ -66,12 +69,18 @@ public class SecurityConfig {
     @Bean
     CommandLineRunner seedAdminUser(UserRepository userRepository, PasswordEncoder passwordEncoder) {
         return args -> {
-            if (!userRepository.existsByUsername("admin")) {
-                userRepository.save(new UserEntity(
+            UserEntity admin = userRepository.findByUsername("admin").orElse(null);
+            if (admin == null) {
+                admin = new UserEntity(
                     "admin",
                     passwordEncoder.encode("secret123"),
                     "ADMIN"
-                ));
+                );
+                admin.setPermissions(EnumSet.allOf(Permission.class));
+                userRepository.save(admin);
+            } else if (admin.getPermissions().isEmpty()) {
+                admin.setPermissions(EnumSet.allOf(Permission.class));
+                userRepository.save(admin);
             }
         };
     }
