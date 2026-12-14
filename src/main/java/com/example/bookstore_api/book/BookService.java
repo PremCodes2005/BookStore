@@ -160,7 +160,7 @@ public class BookService {
     public List<Book> evaluateClearance(BigDecimal discountPercent) {
         BigDecimal pct = (discountPercent != null && discountPercent.compareTo(BigDecimal.ZERO) > 0)
             ? discountPercent
-            : new BigDecimal("25.00");
+            : pricingService.getDefaultClearanceDiscount();
         List<BookEntity> updated = new java.util.ArrayList<>();
         for (BookEntity book : bookRepository.findAll()) {
             if (!book.getIsClearance() && pricingService.isEligibleForClearance(book)) {

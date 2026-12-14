@@ -298,6 +298,29 @@ class BookstoreApiApplicationTests {
 	}
 
 	@Test
+	@Transactional
+	void clearanceJobFlagsBooksInactiveFor30DaysAndSkipsActiveBooks() {
+		String suffix = UUID.randomUUID().toString().substring(0, 8);
+		Book stale = bookService.create("Stale Book " + suffix, "Author " + suffix, new BigDecimal("500.00"), 2, 2023, "1st", "ISBN-STALE-" + suffix);
+		Book active = bookService.create("Active Book " + suffix, "Author " + suffix, new BigDecimal("500.00"), 2, 2023, "1st", "ISBN-ACT-" + suffix);
+
+		var staleEntity = bookRepository.findById(stale.id()).orElseThrow();
+		staleEntity.setLastActivityAt(java.time.LocalDateTime.now().minusDays(31));
+		bookRepository.save(staleEntity);
+
+		var activeEntity = bookRepository.findById(active.id()).orElseThrow();
+		activeEntity.setLastActivityAt(java.time.LocalDateTime.now().minusDays(5));
+		bookRepository.save(activeEntity);
+
+		List<Book> flagged = bookService.evaluateClearance(null);
+		assertTrue(flagged.stream().anyMatch(b -> b.id().equals(stale.id()) && Boolean.TRUE.equals(b.isClearance())));
+		assertFalse(flagged.stream().anyMatch(b -> b.id().equals(active.id())));
+
+		Book updatedStale = bookService.findById(stale.id()).orElseThrow();
+		assertEquals(0, new BigDecimal("400.00").compareTo(updatedStale.effectivePrice())); // 500 - 20%
+	}
+
+	@Test
 	void concurrentRentalsForQuantity3With4UsersAllowsOnly3() throws Exception {
 		String suffix = UUID.randomUUID().toString().substring(0, 8);
 		List<UserEntity> users = new ArrayList<>();

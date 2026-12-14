@@ -106,6 +106,7 @@ public class OrderService {
 
             book.setQuantity(book.getQuantity() - qty);
             book.setLastSoldAt(now);
+            book.setLastActivityAt(now);
             bookRepository.save(book);
 
             BigDecimal unitMrp = book.getPrice();

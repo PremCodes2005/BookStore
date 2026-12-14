@@ -43,6 +43,8 @@ public class BookEntity {
 
     private LocalDateTime lastSoldAt;
 
+    private LocalDateTime lastActivityAt;
+
     private Boolean isClearance = false;
 
     @Column(precision = 5, scale = 2)
@@ -154,6 +156,10 @@ public class BookEntity {
         return lastSoldAt;
     }
 
+    public LocalDateTime getLastActivityAt() {
+        return lastActivityAt;
+    }
+
     public Boolean getIsClearance() {
         return Boolean.TRUE.equals(isClearance);
     }
@@ -216,6 +222,10 @@ public class BookEntity {
 
     public void setLastSoldAt(LocalDateTime lastSoldAt) {
         this.lastSoldAt = lastSoldAt;
+    }
+
+    public void setLastActivityAt(LocalDateTime lastActivityAt) {
+        this.lastActivityAt = lastActivityAt;
     }
 
     public void setIsClearance(Boolean isClearance) {

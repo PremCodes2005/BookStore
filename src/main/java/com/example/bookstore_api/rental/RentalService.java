@@ -60,10 +60,10 @@ public class RentalService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Book is out of stock");
         }
 
-        book.setQuantity(book.getQuantity() - 1);
-        bookRepository.save(book);
-
         LocalDateTime now = LocalDateTime.now();
+        book.setQuantity(book.getQuantity() - 1);
+        book.setLastActivityAt(now);
+        bookRepository.save(book);
         BigDecimal effectiveRate = book.getRentPricePerDay() != null ? book.getRentPricePerDay() : dailyRate;
         BigDecimal baseFee = effectiveRate.multiply(BigDecimal.valueOf(days));
         BigDecimal gstAmount = pricingService.computeGstAmount(baseFee, book.getGstPercentage());

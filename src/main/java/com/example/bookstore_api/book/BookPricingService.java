@@ -5,24 +5,24 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
 public class BookPricingService {
 
-    private final int oldBookYearCutoff;
-    private final int slowMovingDays;
+    private final int inactiveDays;
     private final BigDecimal defaultClearanceDiscount;
 
     public BookPricingService(
-        @Value("${bookstore.clearance.year-cutoff:2020}") int oldBookYearCutoff,
-        @Value("${bookstore.clearance.slow-moving-days:90}") int slowMovingDays,
-        @Value("${bookstore.clearance.default-discount:25.00}") BigDecimal defaultClearanceDiscount
+        @Value("${bookstore.clearance.inactive-days:30}") int inactiveDays,
+        @Value("${bookstore.clearance.discount-percent:20.00}") BigDecimal defaultClearanceDiscount
     ) {
-        this.oldBookYearCutoff = oldBookYearCutoff;
-        this.slowMovingDays = slowMovingDays;
+        this.inactiveDays = inactiveDays;
         this.defaultClearanceDiscount = defaultClearanceDiscount;
+    }
+
+    public BigDecimal getDefaultClearanceDiscount() {
+        return defaultClearanceDiscount;
     }
 
     public BigDecimal computeEffectivePrice(BookEntity book) {
@@ -42,13 +42,9 @@ public class BookPricingService {
     }
 
     public BigDecimal resolveClearanceDiscountPercent(BookEntity book) {
-        boolean flagged = Boolean.TRUE.equals(book.getIsClearance());
-        if (flagged) {
+        if (Boolean.TRUE.equals(book.getIsClearance())) {
             BigDecimal pct = book.getClearanceDiscountPercent();
             return (pct != null && pct.compareTo(BigDecimal.ZERO) > 0) ? pct : defaultClearanceDiscount;
-        }
-        if (isEligibleForClearance(book)) {
-            return defaultClearanceDiscount;
         }
         return BigDecimal.ZERO;
     }
@@ -57,12 +53,14 @@ public class BookPricingService {
         if (book.getQuantity() <= 0) {
             return false;
         }
-        boolean isOldByYear = book.getPublishedYear() != null && book.getPublishedYear() <= oldBookYearCutoff;
-        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(slowMovingDays);
-        boolean isSlowMoving = book.getLastSoldAt() == null
-            ? (book.getCreatedAt() == null || book.getCreatedAt().isBefore(cutoffDate) || isOldByYear)
-            : book.getLastSoldAt().isBefore(cutoffDate);
-        return isOldByYear && isSlowMoving;
+        LocalDateTime lastActivity = book.getLastActivityAt() != null
+            ? book.getLastActivityAt()
+            : (book.getLastSoldAt() != null ? book.getLastSoldAt() : book.getCreatedAt());
+        if (lastActivity == null) {
+            return false;
+        }
+        LocalDateTime cutoffDate = LocalDateTime.now().minusDays(inactiveDays);
+        return !lastActivity.isAfter(cutoffDate);
     }
 
     public BigDecimal computeGstAmount(BigDecimal baseAmount, BigDecimal gstPercentage) {
